@@ -124,17 +124,6 @@ document.addEventListener('DOMContentLoaded', () => {
                 top: `${y}px`
             }, { duration: 300, fill: 'forwards' });
         });
-
-        // Add hover effect to clickable elements
-        const clickables = document.querySelectorAll('a, button, summary');
-        clickables.forEach(el => {
-            el.addEventListener('mouseenter', () => {
-                cursorGlow.classList.add('hovering');
-            });
-            el.addEventListener('mouseleave', () => {
-                cursorGlow.classList.remove('hovering');
-            });
-        });
     }
     // --- CANVAS PARTICLES (NETWORK & SAKURA MIX) ---
     const canvas = document.getElementById('backgroundCanvas');
@@ -338,44 +327,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const introScroll = document.getElementById('intro-scroll');
         if (introScroll) introScroll.remove();
     }, 3000); // Remove from DOM after animation completes
-
-    // --- 3D HOVER TILT EFFECT & HOLOGRAM GLARE (CARDS) ---
-    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
-    const cards = document.querySelectorAll('.glass-card:not(.faq-item):not(.guide-modal), .gallery-item');
-    if (!isTouchDevice) {
-        cards.forEach(card => {
-            // Create glare element
-            const glare = document.createElement('div');
-            glare.className = 'glare';
-            card.appendChild(glare);
-
-            card.addEventListener('mousemove', (e) => {
-                const rect = card.getBoundingClientRect();
-                const x = e.clientX - rect.left;
-                const y = e.clientY - rect.top;
-                const centerX = rect.width / 2;
-                const centerY = rect.height / 2;
-                
-                // Calculate rotation (max 10 degrees)
-                const rotateX = ((y - centerY) / centerY) * -10;
-                const rotateY = ((x - centerX) / centerX) * 10;
-                
-                // Hologram Glare positioning
-                const px = (x / rect.width) * 100;
-                const py = (y / rect.height) * 100;
-                glare.style.transform = `translate(${px - 50}%, ${py - 50}%)`;
-
-                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-                card.style.transition = 'none'; // Instant follow
-            });
-            
-            card.addEventListener('mouseleave', () => {
-                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
-                card.style.transition = 'transform 0.5s ease'; // Smooth reset
-                glare.style.transform = `translate(0%, 0%)`;
-            });
-        });
-    }
 
     // --- MOUSE SPARKS TRAIL ---
     let lastSparkTime = 0;
