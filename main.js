@@ -340,39 +340,42 @@ document.addEventListener('DOMContentLoaded', () => {
     }, 3000); // Remove from DOM after animation completes
 
     // --- 3D HOVER TILT EFFECT & HOLOGRAM GLARE (CARDS) ---
-    const cards = document.querySelectorAll('.glass-card:not(.faq-item), .gallery-item');
-    cards.forEach(card => {
-        // Create glare element
-        const glare = document.createElement('div');
-        glare.className = 'glare';
-        card.appendChild(glare);
+    const isTouchDevice = window.matchMedia("(pointer: coarse)").matches;
+    const cards = document.querySelectorAll('.glass-card:not(.faq-item):not(.guide-modal), .gallery-item');
+    if (!isTouchDevice) {
+        cards.forEach(card => {
+            // Create glare element
+            const glare = document.createElement('div');
+            glare.className = 'glare';
+            card.appendChild(glare);
 
-        card.addEventListener('mousemove', (e) => {
-            const rect = card.getBoundingClientRect();
-            const x = e.clientX - rect.left;
-            const y = e.clientY - rect.top;
-            const centerX = rect.width / 2;
-            const centerY = rect.height / 2;
-            
-            // Calculate rotation (max 10 degrees)
-            const rotateX = ((y - centerY) / centerY) * -10;
-            const rotateY = ((x - centerX) / centerX) * 10;
-            
-            // Hologram Glare positioning
-            const px = (x / rect.width) * 100;
-            const py = (y / rect.height) * 100;
-            glare.style.transform = `translate(${px - 50}%, ${py - 50}%)`;
+            card.addEventListener('mousemove', (e) => {
+                const rect = card.getBoundingClientRect();
+                const x = e.clientX - rect.left;
+                const y = e.clientY - rect.top;
+                const centerX = rect.width / 2;
+                const centerY = rect.height / 2;
+                
+                // Calculate rotation (max 10 degrees)
+                const rotateX = ((y - centerY) / centerY) * -10;
+                const rotateY = ((x - centerX) / centerX) * 10;
+                
+                // Hologram Glare positioning
+                const px = (x / rect.width) * 100;
+                const py = (y / rect.height) * 100;
+                glare.style.transform = `translate(${px - 50}%, ${py - 50}%)`;
 
-            card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
-            card.style.transition = 'none'; // Instant follow
+                card.style.transform = `perspective(1000px) rotateX(${rotateX}deg) rotateY(${rotateY}deg) scale3d(1.02, 1.02, 1.02)`;
+                card.style.transition = 'none'; // Instant follow
+            });
+            
+            card.addEventListener('mouseleave', () => {
+                card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
+                card.style.transition = 'transform 0.5s ease'; // Smooth reset
+                glare.style.transform = `translate(0%, 0%)`;
+            });
         });
-        
-        card.addEventListener('mouseleave', () => {
-            card.style.transform = `perspective(1000px) rotateX(0deg) rotateY(0deg) scale3d(1, 1, 1)`;
-            card.style.transition = 'transform 0.5s ease'; // Smooth reset
-            glare.style.transform = `translate(0%, 0%)`;
-        });
-    });
+    }
 
     // --- MOUSE SPARKS TRAIL ---
     let lastSparkTime = 0;
@@ -493,28 +496,13 @@ document.addEventListener('DOMContentLoaded', () => {
                 newsletterMsg.textContent = "Unable to connect to the server (Backend is offline).";
             } finally {
                 submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-paper-plane"></i> Subscribe';
+                submitBtn.innerHTML = '<i class="fas fa-bell"></i> Subscribe';
             }
         });
     }
 
-    // --- SMART DEVICE DETECTION ---
-    const isAndroid = /Android/i.test(navigator.userAgent);
+    // --- DEVICE CHECK FOR GUIDE MODAL DEFAULT TAB ---
     const isWindows = /Windows/i.test(navigator.userAgent);
-    const androidWrapper = document.getElementById('androidWrapper');
-    const windowsWrapper = document.getElementById('windowsWrapper');
-
-    if (isAndroid && androidWrapper) {
-        const badge = document.createElement('span');
-        badge.className = 'device-badge';
-        badge.innerHTML = '<i class="fas fa-mobile-screen"></i> Recommended for you';
-        androidWrapper.appendChild(badge);
-    } else if (isWindows && windowsWrapper) {
-        const badge = document.createElement('span');
-        badge.className = 'device-badge';
-        badge.innerHTML = '<i class="fab fa-windows"></i> Recommended for your PC';
-        windowsWrapper.appendChild(badge);
-    }
 
     // --- SHARE GAME FEATURE ---
     const shareGameBtn = document.getElementById('shareGameBtn');

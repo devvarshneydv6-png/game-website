@@ -84,13 +84,11 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            transition: all 0.25s ease;
+            transition: transform 0.12s ease;
             font-size: 0.9rem;
         }
-
-        .admin-btn:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 5px 15px rgba(240, 155, 0, 0.35);
+        .admin-btn:active {
+            transform: scale(0.97);
         }
 
         .admin-btn-secondary {
@@ -99,22 +97,10 @@
             border: 1px solid rgba(255, 255, 255, 0.15);
         }
 
-        .admin-btn-secondary:hover {
-            background: rgba(255, 255, 255, 0.15);
-            color: #fff;
-            box-shadow: none;
-        }
-
         .admin-btn-danger {
             background: rgba(239, 68, 68, 0.15);
             color: #ef4444;
             border: 1px solid rgba(239, 68, 68, 0.3);
-        }
-
-        .admin-btn-danger:hover {
-            background: #ef4444;
-            color: #fff;
-            box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3);
         }
 
         /* Login Card */
@@ -576,6 +562,13 @@
                             </div>
                         </div>
 
+                        <div style="display: flex; gap: 10px; align-items: center;">
+                            <input type="email" id="testEmailInput" placeholder="Optional: Test email (defaults to your admin email)" style="margin: 0; flex: 1;">
+                            <button id="testSendBtn" class="admin-btn admin-btn-secondary" style="padding: 12px 16px; white-space: nowrap;" title="Send a single test email first to check Inbox vs Spam">
+                                <i class="fas fa-flask"></i> Send Test
+                            </button>
+                        </div>
+
                         <button id="sendBtn" class="admin-btn" style="justify-content: center; padding: 14px; font-size: 1rem;">
                             <i class="fas fa-bullhorn"></i> Send Broadcast to Verified Players
                         </button>
@@ -618,6 +611,8 @@
         const exportCsvBtn = document.getElementById('exportCsvBtn');
 
         const sendBtn = document.getElementById('sendBtn');
+        const testSendBtn = document.getElementById('testSendBtn');
+        const testEmailInput = document.getElementById('testEmailInput');
         const emailSubject = document.getElementById('emailSubject');
         const emailMessage = document.getElementById('emailMessage');
 
@@ -834,6 +829,41 @@
             a.click();
             URL.revokeObjectURL(url);
             showToast('Subscribers CSV downloaded!', 'success');
+        });
+
+        // Send Test Email
+        testSendBtn.addEventListener('click', async () => {
+            const subject = emailSubject.value.trim();
+            const message = emailMessage.value.trim();
+            const testEmail = testEmailInput.value.trim();
+
+            if (!subject || !message) {
+                showToast('Please fill in both Subject and Message!', 'error');
+                return;
+            }
+
+            testSendBtn.disabled = true;
+            testSendBtn.innerHTML = '<i class="fas fa-spinner spin-anim"></i> Testing...';
+
+            try {
+                const res = await fetch(`${API_URL}/test-broadcast`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ password: currentPassword, subject, message, testEmail })
+                });
+
+                const data = await res.json();
+                if (res.ok) {
+                    showToast(data.message, 'success');
+                } else {
+                    showToast(data.error || 'Test email failed!', 'error');
+                }
+            } catch (err) {
+                showToast('Failed to connect to server.', 'error');
+            } finally {
+                testSendBtn.disabled = false;
+                testSendBtn.innerHTML = '<i class="fas fa-flask"></i> Send Test';
+            }
         });
 
         // Send Broadcast

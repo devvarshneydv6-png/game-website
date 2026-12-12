@@ -4,6 +4,7 @@
     --text-main: #f0f4f8;
     --text-muted: #8a9bb2;
     --primary: #ffd700;     
+    --primary-hover: #d4b200;
     --secondary: #4a90e2;   
     --accent: #e94560;      
     --leaf: #42b324;
@@ -367,10 +368,10 @@ h1, h2, h3, h4, .logo-text, .badge, .btn {
 
 .theme-btn, .mobile-menu-btn {
     background: transparent; border: none; font-size: 1.5rem;
-    color: var(--text-main); cursor: pointer; transition: color 0.3s, transform 0.3s;
+    color: var(--text-main); cursor: pointer; transition: color 0.2s, transform 0.15s;
     position: relative; /* for ripple centering */
 }
-.theme-btn:hover { color: var(--primary); transform: rotate(15deg); }
+.theme-btn:active, .mobile-menu-btn:active { transform: scale(0.92); }
 
 /* Theme Transition Ninja Slice */
 .theme-slice {
@@ -445,23 +446,36 @@ h1, h2, h3, h4, .logo-text, .badge, .btn {
     max-width: 700px; margin-bottom: 40px; font-weight: 600;
 }
 
-.cta-group { display: flex; gap: 20px; flex-wrap: wrap; justify-content: center; }
-
-.btn {
-    padding: 15px 35px; border-radius: 50px; text-decoration: none;
-    font-size: 1.1rem; display: inline-flex; align-items: center; gap: 10px;
-    transition: all 0.3s ease; border: none; cursor: pointer;
-    position: relative; overflow: hidden;
+.cta-group {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    width: 100%;
+    max-width: 720px;
 }
 
-.btn::after {
-    content: '';
-    position: absolute;
-    top: 0; left: -100%;
-    width: 50%; height: 100%;
-    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
-    transform: skewX(-20deg);
-    transition: 0s;
+.download-row {
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+    justify-content: center;
+    align-items: stretch;
+    width: 100%;
+}
+
+.secondary-actions-row {
+    display: flex;
+    gap: 14px;
+    flex-wrap: wrap;
+    justify-content: center;
+}
+
+.btn {
+    padding: 15px 30px; border-radius: 50px; text-decoration: none;
+    font-size: 1.05rem; display: inline-flex; align-items: center; justify-content: center; gap: 10px;
+    transition: transform 0.12s ease, box-shadow 0.12s ease; border: none; cursor: pointer;
+    position: relative; overflow: hidden;
 }
 
 .btn-primary {
@@ -470,23 +484,41 @@ h1, h2, h3, h4, .logo-text, .badge, .btn {
 }
 [data-theme="dark"] .btn-primary { color: #111; }
 
-@media (hover: hover) {
-    .btn:hover::after {
-        left: 200%;
-        transition: 0.6s ease-in-out;
-    }
-    
-    .btn-primary:hover { transform: translateY(-3px); box-shadow: 0 9px 0 var(--primary-hover), 0 15px 25px var(--shadow-color); }
-    
-    .btn-secondary:hover { background: var(--primary); color: #fff; transform: translateY(-3px); }
-    [data-theme="dark"] .btn-secondary:hover { color: #111; }
-}
-
-.btn-primary:active { transform: translateY(6px); box-shadow: 0 0 0 var(--primary-hover); }
+.btn-primary:active { transform: translateY(5px); box-shadow: 0 1px 0 var(--primary-hover); }
 
 .btn-secondary {
     background: var(--card-bg); color: var(--text-main);
     border: 2px solid var(--primary); box-shadow: 0 5px 15px var(--shadow-color);
+    padding: 12px 24px;
+    font-size: 0.98rem;
+}
+.btn-secondary:active { transform: translateY(3px); }
+
+.platform-notice {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 18px;
+    border-radius: 14px;
+    background: var(--card-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(10px);
+    -webkit-backdrop-filter: blur(10px);
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--text-muted);
+    max-width: 640px;
+    text-align: left;
+    line-height: 1.45;
+    box-shadow: 0 6px 20px var(--shadow-color);
+}
+.platform-notice i {
+    color: var(--primary);
+    font-size: 1.1rem;
+    flex-shrink: 0;
+}
+.platform-notice strong {
+    color: var(--text-main);
 }
 
 .scroll-indicator {
@@ -818,33 +850,30 @@ footer { padding: 40px 20px; text-align: center; border-top: 1px solid var(--gla
     .nav-links a:active { background: var(--primary); color: #fff; border-color: var(--primary); }
     
     .theme-btn { 
-        margin-top: 15px; font-size: 1.5rem; 
+        margin-top: 0; font-size: 1.4rem; 
         align-self: center;
-        background: rgba(150, 150, 150, 0.1);
-        width: 100%; padding: 10px; border-radius: 8px; border: 1px solid var(--glass-border);
+        background: transparent;
+        width: auto; padding: 6px 8px; border-radius: 8px; border: none;
     }
-    .theme-btn:hover { transform: none; /* Stop it from rotating/tumbling */ }
-    .theme-btn:active { transform: scale(0.95); background: rgba(150, 150, 150, 0.2); }
+    .theme-btn:active { transform: scale(0.92); }
+    .top-subscribe-btn { width: auto !important; }
     
     .mobile-menu-btn { 
         display: block; 
         z-index: 101; 
-        font-size: 2rem; 
-        padding: 10px; 
+        font-size: 1.8rem; 
+        padding: 8px; 
     }
     
     .hero { padding-top: 100px; padding-bottom: 40px; min-height: auto; }
     .hero-desc { font-size: 0.95rem; margin-bottom: 25px; }
     .logo-container { margin-bottom: 15px; }
     
-    /* Disable hover movement on mobile to prevent buttons from getting stuck */
-    .btn:hover { transform: none !important; }
-    .btn-primary:hover { box-shadow: 0 6px 0 var(--primary-hover), 0 10px 20px var(--shadow-color) !important; }
-    .btn-primary:active { transform: translateY(6px) !important; box-shadow: 0 0 0 var(--primary-hover) !important; }
-    .btn-secondary:active { transform: translateY(4px) !important; }
-    
-    .btn { width: 100%; justify-content: center; padding: 12px 25px; font-size: 1rem; }
-    .cta-group { flex-direction: column; width: 100%; max-width: 300px; margin: 0 auto; gap: 12px; }
+    .btn { width: 100%; justify-content: center; padding: 13px 22px; font-size: 1rem; }
+    .cta-group { width: 100%; max-width: 340px; margin: 0 auto; gap: 14px; }
+    .download-row { flex-direction: column; gap: 18px; }
+    .secondary-actions-row { flex-direction: column; width: 100%; gap: 12px; }
+    .platform-notice { font-size: 0.85rem; padding: 10px 14px; }
     
     .story-scroll-container { padding: 10px; }
     .scroll-paper { padding: 40px 20px; }
@@ -892,6 +921,7 @@ footer { padding: 40px 20px; text-align: center; border-top: 1px solid var(--gla
     
     .faq-item summary { padding: 18px 20px; font-size: 1.05rem; }
     .faq-content { padding: 0 20px 20px; font-size: 0.95rem; }
+}
 
 /* ================= PHASE 3: SPARKS & FOREGROUND ================= */
 .mouse-spark {
@@ -912,40 +942,39 @@ footer { padding: 40px 20px; text-align: center; border-top: 1px solid var(--gla
 
 @media (max-width: 500px) { .top-subscribe-btn { padding: 8px 12px !important; } .subscribe-text { display: none; } .nav-actions { gap: 8px !important; } }
 
-/* Android Button */
-.btn-android { background: #3DDC84; color: #fff; box-shadow: 0 6px 0 #2ea664, 0 10px 20px var(--shadow-color); }
-@media (hover: hover) { .btn-android:hover { transform: translateY(-3px); box-shadow: 0 9px 0 #2ea664, 0 15px 25px var(--shadow-color); } }
-.btn-android:active { transform: translateY(6px); box-shadow: 0 0 0 #2ea664; }
-.btn-android:hover { box-shadow: 0 6px 0 #2ea664, 0 10px 20px var(--shadow-color) !important; }
+/* Platform badges & modal */
 .btn-android:active { transform: translateY(6px) !important; box-shadow: 0 0 0 #2ea664 !important; }
 
-/* ================= SMART RECOMMENDATION & INSTALL MODAL ================= */
+/* ================= PLATFORM STATUS BADGES & INSTALL MODAL ================= */
 .btn-recommended-wrapper {
     position: relative;
-    display: inline-block;
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
 }
 @media (max-width: 768px) {
     .btn-recommended-wrapper { width: 100%; }
 }
 .device-badge {
     position: absolute;
-    top: -10px;
-    right: 15px;
+    top: -12px;
+    right: 16px;
     background: #10b981;
     color: #fff;
-    font-size: 0.7rem;
+    font-size: 0.72rem;
     font-weight: 800;
-    padding: 2px 10px;
+    padding: 3px 10px;
     border-radius: 12px;
-    letter-spacing: 0.5px;
-    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.4);
+    letter-spacing: 0.4px;
+    box-shadow: 0 4px 10px rgba(16, 185, 129, 0.35);
     z-index: 2;
-    animation: bounceBadge 2s infinite ease-in-out;
     pointer-events: none;
+    white-space: nowrap;
 }
-@keyframes bounceBadge {
-    0%, 100% { transform: translateY(0); }
-    50% { transform: translateY(-3px); }
+.device-badge.badge-beta {
+    background: #f59e0b;
+    color: #111;
+    box-shadow: 0 4px 10px rgba(245, 158, 11, 0.35);
 }
 
 /* Installation Guide Modal */
@@ -970,16 +999,19 @@ footer { padding: 40px 20px; text-align: center; border-top: 1px solid var(--gla
     visibility: visible;
 }
 .guide-modal {
-    background: var(--card-bg);
-    border: 1px solid var(--primary);
-    border-radius: 16px;
+    background: #ffffff;
+    border: 2px solid var(--primary);
+    border-radius: 18px;
     max-width: 520px;
     width: 100%;
-    padding: 25px;
+    padding: 28px;
     box-shadow: 0 20px 50px rgba(0,0,0,0.6);
     position: relative;
     transform: translateY(20px) scale(0.95);
     transition: transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+}
+[data-theme="dark"] .guide-modal {
+    background: #0f172a;
 }
 .guide-modal-overlay.active .guide-modal {
     transform: translateY(0) scale(1);
@@ -989,12 +1021,11 @@ footer { padding: 40px 20px; text-align: center; border-top: 1px solid var(--gla
     top: 15px; right: 15px;
     background: transparent;
     border: none;
-    font-size: 1.4rem;
+    font-size: 1.5rem;
     color: var(--text-muted);
     cursor: pointer;
-    transition: color 0.2s;
+    line-height: 1;
 }
-.modal-close-btn:hover { color: var(--primary); }
 
 .modal-tabs {
     display: flex;

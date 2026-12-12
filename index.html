@@ -89,33 +89,44 @@
                 </div>
                 
                 <p class="hero-desc fade-up delay-2">
-                    A beautiful 2D platformer adventure. Play as a ninja seeking revenge to retrieve a stolen scroll. Battle monsters, overcome obstacles, and face epic bosses in a mystical world accompanied by soothing music.
+                    A beautiful 2D platformer adventure. Play as a ninja seeking revenge to retrieve a stolen scroll. Battle fierce enemies, overcome deadly traps, and explore a mystical world accompanied by soothing music.
                 </p>
 
                 <div class="cta-group fade-up delay-3">
-                    <div class="btn-recommended-wrapper" id="windowsWrapper">
-                        <a href="https://github.com/devvarshneydv6-png/game-website/releases/download/v1.0/The.Lost.Scroll.exe" class="btn btn-primary btn-float" id="windowsDownloadBtn">
-                            <i class="fab fa-windows"></i>
-                            <span>Download for Windows (202 MB)</span>
-                        </a>
+                    <div class="download-row">
+                        <div class="btn-recommended-wrapper" id="windowsWrapper">
+                            <span class="device-badge"><i class="fas fa-crown"></i> Best Experience (PC)</span>
+                            <a href="https://github.com/devvarshneydv6-png/game-website/releases/download/v1.0/The.Lost.Scroll.exe" class="btn btn-primary" id="windowsDownloadBtn">
+                                <i class="fab fa-windows"></i>
+                                <span>Download for Windows (202 MB)</span>
+                            </a>
+                        </div>
+
+                        <div class="btn-recommended-wrapper" id="androidWrapper">
+                            <span class="device-badge badge-beta"><i class="fas fa-wrench"></i> Playable • Minor Glitches</span>
+                            <a href="https://github.com/devvarshneydv6-png/game-website/releases/download/v1.0/nindo.apk" class="btn btn-primary" id="androidDownloadBtn">
+                                <i class="fab fa-android"></i>
+                                <span>Download for Android (APK)</span>
+                            </a>
+                        </div>
                     </div>
 
-                    <div class="btn-recommended-wrapper" id="androidWrapper">
-                        <a href="https://github.com/devvarshneydv6-png/game-website/releases/download/v1.0/nindo.apk" class="btn btn-primary btn-float" id="androidDownloadBtn">
-                            <i class="fab fa-android"></i>
-                            <span>Download for Android (APK)</span>
-                        </a>
+                    <div class="platform-notice">
+                        <i class="fas fa-circle-info"></i>
+                        <span><strong>Platform Note:</strong> Mobile (Android) is playable right now, though a few minor glitches are still being fixed. For the smoothest experience, <strong>PC (Windows) is currently the best!</strong></span>
                     </div>
-                    
-                    <a href="https://forms.gle/uS2nNeje1cogYcWf9" class="btn btn-secondary btn-float" target="_blank">
-                        <i class="fas fa-comment-dots"></i>
-                        <span>Give Feedback</span>
-                    </a>
 
-                    <button class="btn btn-secondary btn-float" id="shareGameBtn" title="Share Nindo with friends">
-                        <i class="fas fa-share-nodes"></i>
-                        <span>Share Game</span>
-                    </button>
+                    <div class="secondary-actions-row">
+                        <a href="https://forms.gle/uS2nNeje1cogYcWf9" class="btn btn-secondary" target="_blank">
+                            <i class="fas fa-comment-dots"></i>
+                            <span>Give Feedback</span>
+                        </a>
+
+                        <button class="btn btn-secondary" id="shareGameBtn" title="Share Nindo with friends">
+                            <i class="fas fa-share-nodes"></i>
+                            <span>Share Game</span>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="fade-up delay-3" style="margin-top: 15px;">
@@ -302,7 +313,7 @@
 
     <!-- Installation Guide Modal -->
     <div class="guide-modal-overlay" id="guideModal">
-        <div class="guide-modal glass-card">
+        <div class="guide-modal">
             <button class="modal-close-btn" id="closeModalBtn" aria-label="Close modal">&times;</button>
             <h3 style="margin: 0; color: var(--primary); font-family: 'Fredoka One', cursive; font-size: 1.4rem;">
                 <i class="fas fa-gamepad"></i> Installation Guide

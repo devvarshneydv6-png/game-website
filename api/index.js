@@ -12,22 +12,93 @@ app.use(cors());
 app.use(express.json());
 app.set('trust proxy', 1); // For Vercel proxy headers
 
+const ADMIN_PASS = process.env.ADMIN_PASS || "nindo2026";
+const SENDER_NAME = "NINDO: The Lost Scroll";
+
 // Helper: Setup Nodemailer Transporter
-function getTransporter() {
+function getTransporter(pooled = false) {
     const emailUser = process.env.EMAIL_USER || '';
     const emailPass = process.env.EMAIL_PASS || '';
     if (!emailUser || !emailPass) return null;
-    
+
     return nodemailer.createTransport({
         service: 'gmail',
+        pool: pooled,
+        ...(pooled ? { maxConnections: 1, rateDelta: 1000, rateLimit: 2 } : {}),
         auth: { user: emailUser, pass: emailPass }
     });
 }
 
+function getBaseUrl(req) {
+    const host = req.get('host') || 'localhost:3000';
+    const proto = req.protocol || 'https';
+    return `${proto}://${host}`;
+}
+
+function escapeHtml(str) {
+    return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+}
+
+function createUnsubscribeToken(email) {
+    const secret = `${ADMIN_PASS}:${process.env.EMAIL_PASS || 'nindo-secret'}`;
+    return crypto.createHmac('sha256', secret).update(email.toLowerCase()).digest('hex');
+}
+
+function verifyUnsubscribeToken(email, token) {
+    if (!email || !token) return false;
+    const expected = createUnsubscribeToken(email);
+    const bufA = Buffer.from(expected, 'utf8');
+    const bufB = Buffer.from(String(token), 'utf8');
+    return bufA.length === bufB.length && crypto.timingSafeEqual(bufA, bufB);
+}
+
+function buildUnsubscribeUrl(baseUrl, email) {
+    const sig = createUnsubscribeToken(email);
+    return `${baseUrl}/api/unsubscribe?email=${encodeURIComponent(email)}&sig=${sig}`;
+}
+
+function buildBroadcastMailOptions({ to, subject, message, baseUrl }) {
+    const unsubUrl = buildUnsubscribeUrl(baseUrl, to);
+    const safeHtmlBody = escapeHtml(message).replace(/\r?\n/g, '<br>');
+
+    return {
+        from: `"${SENDER_NAME}" <${process.env.EMAIL_USER}>`,
+        to,
+        replyTo: process.env.EMAIL_USER,
+        subject,
+        text: `${message}\n\n---\nYou are receiving this email because you subscribed to updates on the NINDO website.\nUnsubscribe: ${unsubUrl}`,
+        html: `
+            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #222; line-height: 1.6; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 25px;">
+                <div style="text-align: center; border-bottom: 2px solid #f09b00; padding-bottom: 15px; margin-bottom: 20px;">
+                    <h2 style="color: #f09b00; margin: 0; font-size: 22px;">NINDO: The Lost Scroll</h2>
+                </div>
+                <div style="font-size: 15px; color: #333; margin-bottom: 25px;">${safeHtmlBody}</div>
+                <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
+                <p style="font-size: 12px; color: #888; margin: 0;">
+                    You are receiving this update because you verified your email on the NINDO website.
+                    <a href="${unsubUrl}" style="color: #666; text-decoration: underline;">Unsubscribe</a>
+                </p>
+            </div>
+        `,
+        headers: {
+            'List-Unsubscribe': `<${unsubUrl}>`,
+            'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
+        }
+    };
+}
+
 // API: Subscribe Email (Double Opt-In)
 app.post('/api/subscribe', (req, res) => {
-    const { email } = req.body;
-    if (!email) return res.status(400).json({ error: 'Email is required' });
+    const rawEmail = req.body && req.body.email;
+    const email = typeof rawEmail === 'string' ? rawEmail.trim().toLowerCase() : '';
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        return res.status(400).json({ error: 'Please enter a valid email address.' });
+    }
 
     const token = crypto.randomBytes(20).toString('hex');
     
@@ -46,40 +117,35 @@ app.post('/api/subscribe', (req, res) => {
             return res.status(500).json({ error: 'Server configuration error: Email credentials missing.' });
         }
 
-        const verifyLink = `${req.protocol}://${req.get('host')}/api/verify?token=${token}`;
+        const verifyLink = `${getBaseUrl(req)}/api/verify?token=${token}`;
         const mailOptions = {
-            from: `"Nindo Game Team" <${process.env.EMAIL_USER}>`,
+            from: `"${SENDER_NAME}" <${process.env.EMAIL_USER}>`,
             to: email,
             replyTo: process.env.EMAIL_USER,
-            subject: 'Action Required: Verify your email for Nindo Game',
-            text: `Welcome to the Shadows!\n\nThank you for your interest in Nindo: The Lost Scroll. To ensure you receive our developer logs, game updates, and exclusive news, please verify your email address by copying this link into your browser:\n\n${verifyLink}\n\nIf you did not request this subscription, please safely ignore this email.\n\nBest regards,\nThe Nindo Game Development Team`,
+            subject: 'Verify your email for NINDO: The Lost Scroll',
+            text: `Welcome to the Shadows!\n\nThank you for your interest in NINDO: The Lost Scroll. To receive developer logs and game updates, please verify your email address using this link:\n\n${verifyLink}\n\nIf you did not request this subscription, you can safely ignore this email.\n\nBest regards,\nDev Varshney`,
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #222; line-height: 1.6; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 25px;">
                     <div style="text-align: center; border-bottom: 2px solid #f09b00; padding-bottom: 15px; margin-bottom: 20px;">
                         <h2 style="color: #f09b00; margin: 0; font-size: 24px;">NINDO: The Lost Scroll</h2>
                     </div>
                     <p>Welcome to the Shadows!</p>
-                    <p>Thank you for subscribing to <strong>Nindo: The Lost Scroll</strong>. To make sure you receive our developer logs, game updates, and exclusive news directly in your inbox, please verify your email address:</p>
+                    <p>Thank you for subscribing to <strong>NINDO: The Lost Scroll</strong>. Please confirm your email address so we can send you game updates and new level announcements:</p>
                     <div style="text-align: center; margin: 30px 0;">
                         <a href="${verifyLink}" style="padding: 12px 28px; background: #f09b00; color: #ffffff; text-decoration: none; border-radius: 6px; display: inline-block; font-weight: bold; font-size: 16px;">Verify Email Address</a>
                     </div>
-                    <p style="font-size: 0.9em; color: #666;">If the button above does not work, copy and paste this verification URL into your browser:<br>
+                    <p style="font-size: 0.9em; color: #666;">If the button above does not work, copy and paste this link into your browser:<br>
                     <a href="${verifyLink}" style="color: #0066cc; word-break: break-all;">${verifyLink}</a></p>
                     <hr style="border: none; border-top: 1px solid #eee; margin: 25px 0;">
                     <p style="font-size: 0.8em; color: #888; margin: 0;">If you did not request this email, please ignore it. No further emails will be sent.</p>
                 </div>
-            `,
-            headers: {
-                'X-Priority': '3',
-                'X-MSMail-Priority': 'Normal',
-                'Importance': 'Normal'
-            }
+            `
         };
 
         transporter.sendMail(mailOptions, (err, info) => {
             if (err) {
                 console.error("Nodemailer error:", err);
-                return res.status(500).json({ error: 'Failed to send email. Check Render credentials. Error: ' + err.message });
+                return res.status(500).json({ error: 'Failed to send verification email. Error: ' + err.message });
             }
             res.status(200).json({ message: 'Verification email sent! Please check your inbox to confirm.' });
         });
@@ -113,7 +179,32 @@ app.get('/api/verify', (req, res) => {
     });
 });
 
-const ADMIN_PASS = process.env.ADMIN_PASS || "nindo2026";
+// API: Unsubscribe Route (GET link & POST RFC 8058 One-Click)
+function handleUnsubscribe(req, res) {
+    const email = typeof req.query.email === 'string' ? req.query.email.trim().toLowerCase() : '';
+    const sig = req.query.sig;
+
+    if (!verifyUnsubscribeToken(email, sig)) {
+        return res.status(400).send('Invalid unsubscribe link.');
+    }
+
+    db.query("DELETE FROM subscribers WHERE LOWER(email) = $1", [email], (err) => {
+        if (err) return res.status(500).send('Database error.');
+        if (req.method === 'POST') {
+            return res.status(200).send('Unsubscribed');
+        }
+        res.send(`
+            <html>
+            <body style="background: #111; color: white; font-family: sans-serif; text-align: center; padding-top: 50px;">
+                <h1 style="color: #f09b00;">Unsubscribed</h1>
+                <p>${escapeHtml(email)} has been removed from NINDO email updates.</p>
+            </body>
+            </html>
+        `);
+    });
+}
+app.get('/api/unsubscribe', handleUnsubscribe);
+app.post('/api/unsubscribe', handleUnsubscribe);
 
 // API: Get all subscribers
 app.post('/api/subscribers', (req, res) => {
@@ -138,6 +229,35 @@ app.post('/api/delete', (req, res) => {
     });
 });
 
+// API: Send Test Broadcast Email (To Admin or Specified Test Address)
+app.post('/api/test-broadcast', async (req, res) => {
+    const { password, subject, message, testEmail } = req.body;
+    if (password !== ADMIN_PASS) return res.status(401).json({ error: 'Unauthorized' });
+    if (!subject || !message) return res.status(400).json({ error: 'Subject and message required' });
+
+    const recipient = (typeof testEmail === 'string' && testEmail.trim()) ? testEmail.trim() : process.env.EMAIL_USER;
+    if (!recipient) return res.status(400).json({ error: 'No recipient email available.' });
+
+    const transporter = getTransporter(false);
+    if (!transporter) {
+        return res.status(500).json({ error: 'Email configuration missing.' });
+    }
+
+    try {
+        const mailOptions = buildBroadcastMailOptions({
+            to: recipient,
+            subject,
+            message,
+            baseUrl: getBaseUrl(req)
+        });
+        await transporter.sendMail(mailOptions);
+        res.status(200).json({ message: `Test email sent to ${recipient}! Check Inbox / Spam.` });
+    } catch (error) {
+        console.error("Test email error:", error);
+        res.status(500).json({ error: 'Failed to send test email: ' + error.message });
+    }
+});
+
 // API: Send Broadcast Email (Verified Only)
 app.post('/api/broadcast', async (req, res) => {
     const { password, subject, message } = req.body;
@@ -150,36 +270,22 @@ app.post('/api/broadcast', async (req, res) => {
         const emails = result.rows.map(r => r.email);
         if (emails.length === 0) return res.status(400).json({ error: 'No verified subscribers found!' });
 
-        const transporter = getTransporter();
+        const transporter = getTransporter(true);
         if (!transporter) {
             return res.status(500).json({ error: 'Email configuration missing.' });
         }
 
+        const baseUrl = getBaseUrl(req);
         let sentCount = 0;
 
-        // Send emails individually to avoid BCC spam filters
+        // Send emails individually over a pooled SMTP session with List-Unsubscribe headers
         for (const userEmail of emails) {
-            const mailOptions = {
-                from: `"Nindo Updates" <${process.env.EMAIL_USER}>`,
+            const mailOptions = buildBroadcastMailOptions({
                 to: userEmail,
-                replyTo: process.env.EMAIL_USER,
-                subject: subject,
-                text: message,
-                html: `
-                    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #222; line-height: 1.6; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 25px;">
-                        <div style="text-align: center; border-bottom: 2px solid #f09b00; padding-bottom: 15px; margin-bottom: 20px;">
-                            <h2 style="color: #f09b00; margin: 0; font-size: 22px;">NINDO: The Lost Scroll</h2>
-                        </div>
-                        <div style="white-space: pre-wrap; font-size: 15px; color: #333; margin-bottom: 25px;">${message}</div>
-                        <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-                        <p style="font-size: 0.8em; color: #888; margin: 0;">You are receiving this update because you are a verified subscriber to the Nindo newsletter.</p>
-                    </div>
-                `,
-                headers: {
-                    'X-Priority': '3',
-                    'X-MSMail-Priority': 'Normal'
-                }
-            };
+                subject,
+                message,
+                baseUrl
+            });
 
             try {
                 await transporter.sendMail(mailOptions);
@@ -187,11 +293,9 @@ app.post('/api/broadcast', async (req, res) => {
             } catch (error) {
                 console.error("Error sending to " + userEmail, error);
             }
-            
-            // Add a small 1-second delay between emails so Gmail doesn't block us for spamming too fast
-            await new Promise(resolve => setTimeout(resolve, 1000));
         }
 
+        transporter.close();
         res.status(200).json({ message: `Broadcast successfully sent individually to ${sentCount} verified subscribers!` });
     });
 });
