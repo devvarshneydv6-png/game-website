@@ -322,6 +322,19 @@ document.addEventListener('DOMContentLoaded', () => {
         observer.observe(el);
     });
 
+    // --- GALLERY IMAGE LOAD HANDLER (Prevents stuck placeholders) ---
+    document.querySelectorAll('.gallery-item').forEach((item) => {
+        const img = item.querySelector('img');
+        if (!img) return;
+        const markLoaded = () => item.classList.add('img-loaded');
+        if (img.complete && img.naturalWidth > 0) {
+            markLoaded();
+        } else {
+            img.addEventListener('load', markLoaded, { once: true });
+            img.addEventListener('error', markLoaded, { once: true });
+        }
+    });
+
     // --- EPIC INTRO CLEANUP ---
     setTimeout(() => {
         const introScroll = document.getElementById('intro-scroll');
@@ -538,5 +551,74 @@ document.addEventListener('DOMContentLoaded', () => {
         tabAndroidBtn.addEventListener('click', () => openGuideModal('android'));
         tabWindowsBtn.addEventListener('click', () => openGuideModal('windows'));
     }
+
+    // --- AUTO-VERIFY RELEASE FILE SIZES ---
+    function formatSizeMB(bytes) {
+        if (!Number.isFinite(bytes) || bytes <= 0) return null;
+        return `${(bytes / (1024 * 1024)).toFixed(1).replace(/\.0$/, '')} MB`;
+    }
+
+    function applyVerifiedSize(btnEl, labelEl, assets) {
+        if (!btnEl || !labelEl || !assets) return;
+        const href = btnEl.getAttribute('href') || '';
+        const fileName = href.split('/').pop().split('?')[0];
+        const info = assets[fileName];
+        if (info && info.sizeText) {
+            labelEl.textContent = info.sizeText;
+        }
+    }
+
+    async function verifyDownloadSizes() {
+        const winBtn = document.getElementById('windowsDownloadBtn');
+        const winLabel = document.getElementById('windowsFileSize');
+        const apkBtn = document.getElementById('androidDownloadBtn');
+        const apkLabel = document.getElementById('androidFileSize');
+        if (!winBtn && !apkBtn) return;
+
+        const urls = [winBtn?.href, apkBtn?.href].filter(u => u && u.startsWith('http'));
+        let assets = null;
+
+        try {
+            const qs = urls.length ? `?urls=${encodeURIComponent(urls.join(','))}` : '';
+            const res = await fetch(`/api/release-info${qs}`);
+            if (res.ok) {
+                const data = await res.json();
+                if (data && data.assets && Object.keys(data.assets).length > 0) {
+                    assets = data.assets;
+                }
+            }
+        } catch (_) {
+            // Fallback to direct GitHub Releases API below
+        }
+
+        if (!assets) {
+            try {
+                const ghRes = await fetch('https://api.github.com/repos/devvarshneydv6-png/game-website/releases');
+                if (ghRes.ok) {
+                    const releases = await ghRes.json();
+                    assets = {};
+                    if (Array.isArray(releases)) {
+                        for (const release of releases) {
+                            if (!Array.isArray(release.assets)) continue;
+                            for (const a of release.assets) {
+                                if (a.name && !assets[a.name]) {
+                                    assets[a.name] = { sizeText: formatSizeMB(a.size) };
+                                }
+                            }
+                        }
+                    }
+                }
+            } catch (_) {
+                // Keep HTML fallback values silently
+            }
+        }
+
+        if (assets) {
+            applyVerifiedSize(winBtn, winLabel, assets);
+            applyVerifiedSize(apkBtn, apkLabel, assets);
+        }
+    }
+
+    verifyDownloadSizes();
 
 });

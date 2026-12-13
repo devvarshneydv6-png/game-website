@@ -10,7 +10,8 @@
     <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Fredoka+One&family=Nunito:wght@400;600;700;800&display=swap" rel="stylesheet">
     <!-- FontAwesome for icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="style.css?v=20261213">
+    <link rel="preload" as="image" href="logo.webp?v=20261214" type="image/webp">
+    <link rel="stylesheet" href="style.css?v=20261214">
 </head>
 <body>
     <!-- Epic Scroll Intro -->
@@ -80,25 +81,28 @@
         <!-- Hero Section -->
         <section id="hero" class="hero section-padding">
             <div class="hero-content">
-                <div class="badge fade-up">
+                <div class="badge">
                     <i class="fas fa-gamepad"></i> Available on PC & Android
                 </div>
                 
-                <div class="logo-container fade-up delay-1">
-                    <img src="logo.png" alt="NINDO The Lost Scroll" class="main-logo" id="mainLogo" loading="eager" fetchpriority="high" decoding="async" onerror="this.onerror=null; this.src='https://placehold.co/600x300/f5ecd8/e60000?text=NINDO+Logo+Here';">
+                <div class="logo-container">
+                    <picture>
+                        <source srcset="logo.webp?v=20261214" type="image/webp">
+                        <img src="logo.png?v=20261214" alt="NINDO The Lost Scroll" class="main-logo" id="mainLogo" width="800" height="533" loading="eager" fetchpriority="high" decoding="sync" onerror="this.onerror=null; this.src='https://placehold.co/600x300/f5ecd8/e60000?text=NINDO+Logo+Here';">
+                    </picture>
                 </div>
                 
-                <p class="hero-desc fade-up delay-2">
+                <p class="hero-desc">
                     A beautiful 2D platformer adventure. Play as a ninja seeking revenge to retrieve a stolen scroll. Battle fierce enemies, overcome deadly traps, and explore a mystical world accompanied by soothing music.
                 </p>
 
-                <div class="cta-group fade-up delay-3">
+                <div class="cta-group">
                     <div class="download-row">
                         <div class="btn-recommended-wrapper" id="windowsWrapper">
                             <span class="device-badge"><i class="fas fa-crown"></i> Best Experience (PC)</span>
                             <a href="https://github.com/devvarshneydv6-png/game-website/releases/download/v1.0/The.Lost.Scroll.exe" class="btn btn-primary" id="windowsDownloadBtn">
                                 <i class="fab fa-windows"></i>
-                                <span>Download for Windows (202 MB)</span>
+                                <span>Download for Windows (<span id="windowsFileSize">98.9 MB</span>)</span>
                             </a>
                         </div>
 
@@ -106,7 +110,7 @@
                             <span class="device-badge badge-beta"><i class="fas fa-wrench"></i> Playable • Minor Glitches</span>
                             <a href="https://github.com/devvarshneydv6-png/game-website/releases/download/v1.0/nindo.apk" class="btn btn-primary" id="androidDownloadBtn">
                                 <i class="fab fa-android"></i>
-                                <span>Download for Android (APK)</span>
+                                <span>Download for Android (<span id="androidFileSize">155 MB</span>)</span>
                             </a>
                         </div>
                     </div>
@@ -148,8 +152,8 @@
                 <p>What we are currently working on.</p>
             </div>
             
-            <div class="status-grid">
-                <div class="status-card glass-card fade-up">
+            <div class="status-grid fade-up">
+                <div class="status-card glass-card">
                     <div class="icon-wrapper">
                         <i class="fas fa-wrench"></i>
                     </div>
@@ -160,7 +164,7 @@
                     <p>We are actively hunting down glitches and optimizing performance to make the gameplay incredibly smooth and flawless on all devices!</p>
                 </div>
                 
-                <div class="status-card glass-card fade-up delay-1">
+                <div class="status-card glass-card">
                     <div class="icon-wrapper">
                         <i class="fas fa-layer-group"></i>
                     </div>
@@ -222,17 +226,26 @@
                 <p>A glimpse into the magical world of Nindo.</p>
             </div>
             
-            <div class="gallery">
-                <div class="gallery-item glass-card fade-up">
-                    <img src="images/1.png" alt="Screenshot 1" loading="lazy" decoding="async">
+            <div class="gallery fade-up">
+                <div class="gallery-item glass-card">
+                    <picture>
+                        <source srcset="images/1.webp?v=20261214" type="image/webp">
+                        <img src="images/1.jpg?v=20261214" alt="Epic Battles Gameplay Screenshot" width="1280" height="720" loading="eager" decoding="async">
+                    </picture>
                     <div class="item-overlay"><span>Epic Battles</span></div>
                 </div>
-                <div class="gallery-item glass-card fade-up delay-1">
-                    <img src="images/2.png" alt="Screenshot 2" loading="lazy" decoding="async">
+                <div class="gallery-item glass-card">
+                    <picture>
+                        <source srcset="images/2.webp?v=20261214" type="image/webp">
+                        <img src="images/2.jpg?v=20261214" alt="Magical Worlds Gameplay Screenshot" width="1280" height="720" loading="eager" decoding="async">
+                    </picture>
                     <div class="item-overlay"><span>Magical Worlds</span></div>
                 </div>
-                <div class="gallery-item glass-card fade-up delay-2">
-                    <img src="images/3.png" alt="Screenshot 3" loading="lazy" decoding="async">
+                <div class="gallery-item glass-card">
+                    <picture>
+                        <source srcset="images/3.webp?v=20261214" type="image/webp">
+                        <img src="images/3.jpg?v=20261214" alt="Fierce Enemies Gameplay Screenshot" width="1280" height="723" loading="eager" decoding="async">
+                    </picture>
                     <div class="item-overlay"><span>Fierce Enemies</span></div>
                 </div>
             </div>
@@ -371,6 +384,6 @@
         <i class="fas fa-check-circle"></i> <span id="ninjaToastMsg">Game link copied to clipboard!</span>
     </div>
 
-    <script src="main.js?v=20261213"></script>
+    <script src="main.js?v=20261214"></script>
 </body>
 </html>

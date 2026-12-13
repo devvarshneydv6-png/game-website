@@ -300,4 +300,77 @@ app.post('/api/broadcast', async (req, res) => {
     });
 });
 
+function formatSizeMB(bytes) {
+    if (!Number.isFinite(bytes) || bytes <= 0) return null;
+    const mb = bytes / (1024 * 1024);
+    return `${mb.toFixed(1).replace(/\.0$/, '')} MB`;
+}
+
+// API: Auto-verify GitHub Release binary sizes for Windows & Android buttons
+app.get('/api/release-info', async (req, res) => {
+    const assets = {};
+
+    try {
+        const ghRes = await fetch('https://api.github.com/repos/devvarshneydv6-png/game-website/releases', {
+            headers: {
+                'User-Agent': 'nindo-game-website',
+                'Accept': 'application/vnd.github+json'
+            },
+            signal: AbortSignal.timeout(5000)
+        });
+
+        if (ghRes.ok) {
+            const releases = await ghRes.json();
+            if (Array.isArray(releases)) {
+                for (const release of releases) {
+                    if (!Array.isArray(release.assets)) continue;
+                    for (const asset of release.assets) {
+                        if (!asset.name || assets[asset.name]) continue;
+                        assets[asset.name] = {
+                            bytes: asset.size,
+                            sizeText: formatSizeMB(asset.size),
+                            downloadUrl: asset.browser_download_url,
+                            tag: release.tag_name,
+                            updatedAt: asset.updated_at
+                        };
+                    }
+                }
+            }
+        }
+
+        // Optional HEAD verification for specific repo URLs passed via ?urls=url1,url2
+        const urlsParam = typeof req.query.urls === 'string' ? req.query.urls.split(',').slice(0, 4) : [];
+        for (const rawUrl of urlsParam) {
+            const url = rawUrl.trim();
+            if (!url.startsWith('https://github.com/devvarshneydv6-png/')) continue;
+            const fileName = url.split('/').pop().split('?')[0];
+            if (!fileName || assets[fileName]) continue;
+            try {
+                const headRes = await fetch(url, {
+                    method: 'HEAD',
+                    redirect: 'follow',
+                    headers: { 'User-Agent': 'nindo-game-website' },
+                    signal: AbortSignal.timeout(5000)
+                });
+                const len = Number(headRes.headers.get('content-length'));
+                if (Number.isFinite(len) && len > 0) {
+                    assets[fileName] = {
+                        bytes: len,
+                        sizeText: formatSizeMB(len),
+                        downloadUrl: url
+                    };
+                }
+            } catch (_) {
+                // Ignore individual HEAD failure
+            }
+        }
+
+        res.set('Cache-Control', 'public, s-maxage=300, stale-while-revalidate=600');
+        res.status(200).json({ assets });
+    } catch (error) {
+        console.error('Release info lookup error:', error.message);
+        res.status(502).json({ error: 'Unable to verify release sizes right now.', assets });
+    }
+});
+
 module.exports = app;
