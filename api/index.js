@@ -13,20 +13,51 @@ app.use(express.json());
 app.set('trust proxy', 1); // For Vercel proxy headers
 
 const ADMIN_PASS = process.env.ADMIN_PASS || "nindo2026";
-const SENDER_NAME = "NINDO: The Lost Scroll";
+const SENDER_NAME = process.env.EMAIL_FROM_NAME || "Dev Varshney";
 
-// Helper: Setup Nodemailer Transporter
-function getTransporter(pooled = false) {
+function isCustomSmtp() {
+    return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
+}
+
+function getFromEmail() {
+    if (isCustomSmtp()) {
+        return process.env.SMTP_FROM || process.env.SMTP_USER;
+    }
+    return process.env.EMAIL_USER || '';
+}
+
+// Helper: Setup Nodemailer Transporter (Custom SMTP if configured, else Gmail)
+function getTransporter() {
+    if (isCustomSmtp()) {
+        const port = Number(process.env.SMTP_PORT || 587);
+        return nodemailer.createTransport({
+            host: process.env.SMTP_HOST,
+            port,
+            secure: port === 465,
+            auth: {
+                user: process.env.SMTP_USER,
+                pass: process.env.SMTP_PASS
+            }
+        });
+    }
+
     const emailUser = process.env.EMAIL_USER || '';
     const emailPass = process.env.EMAIL_PASS || '';
     if (!emailUser || !emailPass) return null;
 
     return nodemailer.createTransport({
         service: 'gmail',
-        pool: pooled,
-        ...(pooled ? { maxConnections: 1, rateDelta: 1000, rateLimit: 2 } : {}),
         auth: { user: emailUser, pass: emailPass }
     });
+}
+
+function extractFriendlyName(email) {
+    const local = String(email || '').split('@')[0] || '';
+    const cleaned = local.replace(/[0-9_.-]+/g, ' ').trim().split(/\s+/)[0] || '';
+    if (cleaned.length >= 2) {
+        return cleaned.charAt(0).toUpperCase() + cleaned.slice(1).toLowerCase();
+    }
+    return 'Ninja';
 }
 
 function getBaseUrl(req) {
@@ -63,33 +94,43 @@ function buildUnsubscribeUrl(baseUrl, email) {
 }
 
 function buildBroadcastMailOptions({ to, subject, message, baseUrl }) {
+    const fromEmail = getFromEmail();
     const unsubUrl = buildUnsubscribeUrl(baseUrl, to);
+    const friendlyName = extractFriendlyName(to);
     const safeHtmlBody = escapeHtml(message).replace(/\r?\n/g, '<br>');
 
-    return {
-        from: `"${SENDER_NAME}" <${process.env.EMAIL_USER}>`,
+    const options = {
+        from: `"${SENDER_NAME}" <${fromEmail}>`,
         to,
-        replyTo: process.env.EMAIL_USER,
+        replyTo: fromEmail,
         subject,
-        text: `${message}\n\n---\nYou are receiving this email because you subscribed to updates on the NINDO website.\nUnsubscribe: ${unsubUrl}`,
+        text: `Hey ${friendlyName},\n\n${message}\n\nBest regards,\nDev Varshney\nNINDO: The Lost Scroll\n\n---\nSent to ${to}. Don't want updates? Opt out here: ${unsubUrl}`,
         html: `
-            <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #222; line-height: 1.6; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 25px;">
-                <div style="text-align: center; border-bottom: 2px solid #f09b00; padding-bottom: 15px; margin-bottom: 20px;">
-                    <h2 style="color: #f09b00; margin: 0; font-size: 22px;">NINDO: The Lost Scroll</h2>
-                </div>
-                <div style="font-size: 15px; color: #333; margin-bottom: 25px;">${safeHtmlBody}</div>
-                <hr style="border: none; border-top: 1px solid #eee; margin: 20px 0;">
-                <p style="font-size: 12px; color: #888; margin: 0;">
-                    You are receiving this update because you verified your email on the NINDO website.
-                    <a href="${unsubUrl}" style="color: #666; text-decoration: underline;">Unsubscribe</a>
+            <div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #222222; line-height: 1.65;">
+                <p style="margin: 0 0 14px 0;">Hey ${escapeHtml(friendlyName)},</p>
+                <div style="margin: 0 0 18px 0;">${safeHtmlBody}</div>
+                <p style="margin: 18px 0 8px 0; color: #444444;">
+                    Best regards,<br>
+                    <strong>Dev Varshney</strong><br>
+                    NINDO: The Lost Scroll
+                </p>
+                <p style="margin: 18px 0 0 0; font-size: 12px; color: #888888;">
+                    Sent to ${escapeHtml(to)} &middot; <a href="${unsubUrl}" style="color: #888888;">Opt out of updates</a>
                 </p>
             </div>
-        `,
-        headers: {
+        `
+    };
+
+    // Only attach RFC 8058 List-Unsubscribe headers when using an aligned custom domain SMTP.
+    // On consumer @gmail.com SMTP, attaching mismatched vercel.app List-Unsubscribe headers flags bulk spam.
+    if (isCustomSmtp()) {
+        options.headers = {
             'List-Unsubscribe': `<${unsubUrl}>`,
             'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click'
-        }
-    };
+        };
+    }
+
+    return options;
 }
 
 // API: Subscribe Email (Double Opt-In)
@@ -117,11 +158,12 @@ app.post('/api/subscribe', (req, res) => {
             return res.status(500).json({ error: 'Server configuration error: Email credentials missing.' });
         }
 
+        const fromEmail = getFromEmail();
         const verifyLink = `${getBaseUrl(req)}/api/verify?token=${token}`;
         const mailOptions = {
-            from: `"${SENDER_NAME}" <${process.env.EMAIL_USER}>`,
+            from: `"${SENDER_NAME}" <${fromEmail}>`,
             to: email,
-            replyTo: process.env.EMAIL_USER,
+            replyTo: fromEmail,
             subject: 'Verify your email for NINDO: The Lost Scroll',
             text: `Welcome to the Shadows!\n\nThank you for your interest in NINDO: The Lost Scroll. To receive developer logs and game updates, please verify your email address using this link:\n\n${verifyLink}\n\nIf you did not request this subscription, you can safely ignore this email.\n\nBest regards,\nDev Varshney`,
             html: `
@@ -235,10 +277,10 @@ app.post('/api/test-broadcast', async (req, res) => {
     if (password !== ADMIN_PASS) return res.status(401).json({ error: 'Unauthorized' });
     if (!subject || !message) return res.status(400).json({ error: 'Subject and message required' });
 
-    const recipient = (typeof testEmail === 'string' && testEmail.trim()) ? testEmail.trim() : process.env.EMAIL_USER;
+    const recipient = (typeof testEmail === 'string' && testEmail.trim()) ? testEmail.trim() : getFromEmail();
     if (!recipient) return res.status(400).json({ error: 'No recipient email available.' });
 
-    const transporter = getTransporter(false);
+    const transporter = getTransporter();
     if (!transporter) {
         return res.status(500).json({ error: 'Email configuration missing.' });
     }
@@ -251,7 +293,7 @@ app.post('/api/test-broadcast', async (req, res) => {
             baseUrl: getBaseUrl(req)
         });
         await transporter.sendMail(mailOptions);
-        res.status(200).json({ message: `Test email sent to ${recipient}! Check Inbox / Spam.` });
+        res.status(200).json({ message: `Test email sent to ${recipient}! Check Inbox.` });
     } catch (error) {
         console.error("Test email error:", error);
         res.status(500).json({ error: 'Failed to send test email: ' + error.message });
@@ -264,22 +306,32 @@ app.post('/api/broadcast', async (req, res) => {
     if (password !== ADMIN_PASS) return res.status(401).json({ error: 'Unauthorized' });
     if (!subject || !message) return res.status(400).json({ error: 'Subject and message required' });
 
-    db.query("SELECT email FROM subscribers WHERE is_verified = true", [], async (err, result) => {
-        if (err) return res.status(500).json({ error: 'Database error' });
-        
-        const emails = result.rows.map(r => r.email);
-        if (emails.length === 0) return res.status(400).json({ error: 'No verified subscribers found!' });
+    try {
+        const result = await db.query("SELECT email FROM subscribers WHERE is_verified = true");
+        const emails = [...new Set(
+            result.rows
+                .map(r => (typeof r.email === 'string' ? r.email.trim().toLowerCase() : ''))
+                .filter(e => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
+        )];
 
-        const transporter = getTransporter(true);
-        if (!transporter) {
-            return res.status(500).json({ error: 'Email configuration missing.' });
-        }
+        if (emails.length === 0) return res.status(400).json({ error: 'No verified subscribers found!' });
 
         const baseUrl = getBaseUrl(req);
         let sentCount = 0;
+        const failedEmails = [];
 
-        // Send emails individually over a pooled SMTP session with List-Unsubscribe headers
-        for (const userEmail of emails) {
+        // Keep total runtime safely under Vercel 60s maxDuration while pacing Gmail sends
+        const baseDelayMs = emails.length <= 12 ? 2200 : Math.max(400, Math.floor(42000 / emails.length));
+
+        // Send each personalized email over a fresh SMTP session (matching /api/subscribe)
+        // to avoid Gmail pooled-burst & duplicate-hash spam detection.
+        for (let i = 0; i < emails.length; i++) {
+            const userEmail = emails[i];
+            const transporter = getTransporter();
+            if (!transporter) {
+                return res.status(500).json({ error: 'Email configuration missing.' });
+            }
+
             const mailOptions = buildBroadcastMailOptions({
                 to: userEmail,
                 subject,
@@ -292,12 +344,26 @@ app.post('/api/broadcast', async (req, res) => {
                 sentCount++;
             } catch (error) {
                 console.error("Error sending to " + userEmail, error);
+                failedEmails.push(userEmail);
+            } finally {
+                if (typeof transporter.close === 'function') transporter.close();
+            }
+
+            if (i < emails.length - 1) {
+                const jitter = Math.floor(Math.random() * 700);
+                await new Promise(resolve => setTimeout(resolve, baseDelayMs + jitter));
             }
         }
 
-        transporter.close();
-        res.status(200).json({ message: `Broadcast successfully sent individually to ${sentCount} verified subscribers!` });
-    });
+        res.status(200).json({
+            message: `Broadcast sent individually to ${sentCount}/${emails.length} verified subscribers!`,
+            sentCount,
+            failedCount: failedEmails.length
+        });
+    } catch (err) {
+        console.error("Broadcast DB/Server error:", err);
+        res.status(500).json({ error: 'Database or server error during broadcast.' });
+    }
 });
 
 function formatSizeMB(bytes) {

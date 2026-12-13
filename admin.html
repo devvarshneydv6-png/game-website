@@ -562,6 +562,10 @@
                         <button id="sendBtn" class="admin-btn" style="justify-content: center; padding: 14px; font-size: 1rem;">
                             <i class="fas fa-bullhorn"></i> Send Broadcast to Verified Players
                         </button>
+
+                        <button id="gmailWebBtn" class="admin-btn admin-btn-secondary" style="justify-content: center; padding: 11px; font-size: 0.9rem;" title="Opens Gmail directly in your browser with all verified players in BCC (100% Inbox backup)">
+                            <i class="fab fa-google"></i> Open in Gmail Web (BCC Backup)
+                        </button>
                     </div>
                 </div>
 
@@ -601,6 +605,7 @@
         const exportCsvBtn = document.getElementById('exportCsvBtn');
 
         const sendBtn = document.getElementById('sendBtn');
+        const gmailWebBtn = document.getElementById('gmailWebBtn');
         const testSendBtn = document.getElementById('testSendBtn');
         const testEmailInput = document.getElementById('testEmailInput');
         const emailSubject = document.getElementById('emailSubject');
@@ -854,6 +859,20 @@
                 testSendBtn.disabled = false;
                 testSendBtn.innerHTML = '<i class="fas fa-flask"></i> Send Test';
             }
+        });
+
+        // Open directly in Gmail Web Compose with BCC (zero datacenter spam risk)
+        gmailWebBtn.addEventListener('click', () => {
+            const verifiedEmails = [...new Set(allSubscribers.filter(s => s.is_verified).map(s => s.email))];
+            if (verifiedEmails.length === 0) {
+                showToast('No verified subscribers found!', 'error');
+                return;
+            }
+            const subject = emailSubject.value.trim() || 'NINDO: The Lost Scroll Update';
+            const message = emailMessage.value.trim();
+            const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&bcc=${encodeURIComponent(verifiedEmails.join(','))}&su=${encodeURIComponent(subject)}&body=${encodeURIComponent(message)}`;
+            window.open(gmailUrl, '_blank', 'noopener');
+            showToast(`Opened Gmail Web with ${verifiedEmails.length} BCC recipients!`, 'info');
         });
 
         // Send Broadcast
