@@ -13,7 +13,7 @@ app.use(express.json());
 app.set('trust proxy', 1); // For Vercel proxy headers
 
 const ADMIN_PASS = process.env.ADMIN_PASS || "nindo2026";
-const SENDER_NAME = process.env.EMAIL_FROM_NAME || "Dev Varshney";
+const SENDER_NAME = process.env.EMAIL_FROM_NAME || "NindoGames";
 
 function isCustomSmtp() {
     return Boolean(process.env.SMTP_HOST && process.env.SMTP_USER && process.env.SMTP_PASS);
@@ -104,14 +104,14 @@ function buildBroadcastMailOptions({ to, subject, message, baseUrl }) {
         to,
         replyTo: fromEmail,
         subject,
-        text: `Hey ${friendlyName},\n\n${message}\n\nBest regards,\nDev Varshney\nNINDO: The Lost Scroll\n\n---\nSent to ${to}. Don't want updates? Opt out here: ${unsubUrl}`,
+        text: `Hey ${friendlyName},\n\n${message}\n\nBest regards,\nNindoGames\nNINDO: The Lost Scroll\n\n---\nSent to ${to}. Don't want updates? Opt out here: ${unsubUrl}`,
         html: `
             <div style="font-family: Arial, Helvetica, sans-serif; font-size: 15px; color: #222222; line-height: 1.65;">
                 <p style="margin: 0 0 14px 0;">Hey ${escapeHtml(friendlyName)},</p>
                 <div style="margin: 0 0 18px 0;">${safeHtmlBody}</div>
                 <p style="margin: 18px 0 8px 0; color: #444444;">
                     Best regards,<br>
-                    <strong>Dev Varshney</strong><br>
+                    <strong>NindoGames</strong><br>
                     NINDO: The Lost Scroll
                 </p>
                 <p style="margin: 18px 0 0 0; font-size: 12px; color: #888888;">
@@ -165,7 +165,7 @@ app.post('/api/subscribe', (req, res) => {
             to: email,
             replyTo: fromEmail,
             subject: 'Verify your email for NINDO: The Lost Scroll',
-            text: `Welcome to the Shadows!\n\nThank you for your interest in NINDO: The Lost Scroll. To receive developer logs and game updates, please verify your email address using this link:\n\n${verifyLink}\n\nIf you did not request this subscription, you can safely ignore this email.\n\nBest regards,\nDev Varshney`,
+            text: `Welcome to the Shadows!\n\nThank you for your interest in NINDO: The Lost Scroll. To receive developer logs and game updates, please verify your email address using this link:\n\n${verifyLink}\n\nIf you did not request this subscription, you can safely ignore this email.\n\nBest regards,\nNindoGames`,
             html: `
                 <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #222; line-height: 1.6; background: #ffffff; border: 1px solid #eaeaea; border-radius: 8px; padding: 25px;">
                     <div style="text-align: center; border-bottom: 2px solid #f09b00; padding-bottom: 15px; margin-bottom: 20px;">
